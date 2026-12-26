@@ -32,268 +32,97 @@ void drawIntro()
 }
 
 // *********************************************************************
+// Compact lookup tables for tetromino pixel offsets and digit instruction arrays
+// *********************************************************************
+static const int8_t shape_offsets[7][4][4][2] = {
+    // 0: Square (rotation-invariant)
+    {{{0, 0}, {1, 0}, {0, -1}, {1, -1}},
+     {{0, 0}, {1, 0}, {0, -1}, {1, -1}},
+     {{0, 0}, {1, 0}, {0, -1}, {1, -1}},
+     {{0, 0}, {1, 0}, {0, -1}, {1, -1}}},
+    // 1: L-Shape
+    {{{0, 0}, {1, 0}, {0, -1}, {0, -2}},
+     {{0, 0}, {0, -1}, {1, -1}, {2, -1}},
+     {{1, 0}, {1, -1}, {1, -2}, {0, -2}},
+     {{0, 0}, {1, 0}, {2, 0}, {2, -1}}},
+    // 2: L-Shape (reverse)
+    {{{0, 0}, {1, 0}, {1, -1}, {1, -2}},
+     {{0, 0}, {1, 0}, {2, 0}, {0, -1}},
+     {{0, 0}, {0, -1}, {0, -2}, {1, -2}},
+     {{0, -1}, {1, -1}, {2, -1}, {2, 0}}},
+    // 3: I-Shape
+    {{{0, 0}, {1, 0}, {2, 0}, {3, 0}},
+     {{0, 0}, {0, -1}, {0, -2}, {0, -3}},
+     {{0, 0}, {1, 0}, {2, 0}, {3, 0}},
+     {{0, 0}, {0, -1}, {0, -2}, {0, -3}}},
+    // 4: S-Shape
+    {{{1, 0}, {0, -1}, {1, -1}, {0, -2}},
+     {{0, 0}, {1, 0}, {1, -1}, {2, -1}},
+     {{1, 0}, {0, -1}, {1, -1}, {0, -2}},
+     {{0, 0}, {1, 0}, {1, -1}, {2, -1}}},
+    // 5: S-Shape (reversed)
+    {{{0, 0}, {0, -1}, {1, -1}, {1, -2}},
+     {{1, 0}, {2, 0}, {0, -1}, {1, -1}},
+     {{0, 0}, {0, -1}, {1, -1}, {1, -2}},
+     {{1, 0}, {2, 0}, {0, -1}, {1, -1}}},
+    // 6: Half cross
+    {{{0, 0}, {1, 0}, {2, 0}, {1, -1}},
+     {{0, 0}, {0, -1}, {0, -2}, {1, -1}},
+     {{1, 0}, {0, -1}, {1, -1}, {2, -1}},
+     {{1, 0}, {0, -1}, {1, -1}, {1, -2}}}};
+
+static fall_instr *const num_tables[10] = {
+    num_0, num_1, num_2, num_3, num_4,
+    num_5, num_6, num_7, num_8, num_9};
+
+static const int num_sizes[10] = {
+    SIZE_NUM_0, SIZE_NUM_1, SIZE_NUM_2, SIZE_NUM_3, SIZE_NUM_4,
+    SIZE_NUM_5, SIZE_NUM_6, SIZE_NUM_7, SIZE_NUM_8, SIZE_NUM_9};
+
+// *********************************************************************
 // Draws a brick shape at a given position
 // *********************************************************************
 void drawShape(int blocktype, uint16_t color, int x_pos, int y_pos, int num_rot)
 {
-  // Square
-  if (blocktype == 0)
+  if ((unsigned int)blocktype >= 7u)
   {
-    display.drawPixel(x_pos, y_pos, color);
-    display.drawPixel(x_pos + 1, y_pos, color);
-    display.drawPixel(x_pos, y_pos - 1, color);
-    display.drawPixel(x_pos + 1, y_pos - 1, color);
+    return;
+  }
+  if (blocktype != 0 && (unsigned int)num_rot >= 4u)
+  {
+    return;
   }
 
-  // L-Shape
-  if (blocktype == 1)
-  {
-    if (num_rot == 0)
-    {
-      display.drawPixel(x_pos, y_pos, color);
-      display.drawPixel(x_pos + 1, y_pos, color);
-      display.drawPixel(x_pos, y_pos - 1, color);
-      display.drawPixel(x_pos, y_pos - 2, color);
-    }
-    if (num_rot == 1)
-    {
-      display.drawPixel(x_pos, y_pos, color);
-      display.drawPixel(x_pos, y_pos - 1, color);
-      display.drawPixel(x_pos + 1, y_pos - 1, color);
-      display.drawPixel(x_pos + 2, y_pos - 1, color);
-    }
-    if (num_rot == 2)
-    {
-      display.drawPixel(x_pos + 1, y_pos, color);
-      display.drawPixel(x_pos + 1, y_pos - 1, color);
-      display.drawPixel(x_pos + 1, y_pos - 2, color);
-      display.drawPixel(x_pos, y_pos - 2, color);
-    }
-    if (num_rot == 3)
-    {
-      display.drawPixel(x_pos, y_pos, color);
-      display.drawPixel(x_pos + 1, y_pos, color);
-      display.drawPixel(x_pos + 2, y_pos, color);
-      display.drawPixel(x_pos + 2, y_pos - 1, color);
-    }
-  }
-
-  // L-Shape (reverse)
-  if (blocktype == 2)
-  {
-    if (num_rot == 0)
-    {
-      display.drawPixel(x_pos, y_pos, color);
-      display.drawPixel(x_pos + 1, y_pos, color);
-      display.drawPixel(x_pos + 1, y_pos - 1, color);
-      display.drawPixel(x_pos + 1, y_pos - 2, color);
-    }
-    if (num_rot == 1)
-    {
-      display.drawPixel(x_pos, y_pos, color);
-      display.drawPixel(x_pos + 1, y_pos, color);
-      display.drawPixel(x_pos + 2, y_pos, color);
-      display.drawPixel(x_pos, y_pos - 1, color);
-    }
-    if (num_rot == 2)
-    {
-      display.drawPixel(x_pos, y_pos, color);
-      display.drawPixel(x_pos, y_pos - 1, color);
-      display.drawPixel(x_pos, y_pos - 2, color);
-      display.drawPixel(x_pos + 1, y_pos - 2, color);
-    }
-    if (num_rot == 3)
-    {
-      display.drawPixel(x_pos, y_pos - 1, color);
-      display.drawPixel(x_pos + 1, y_pos - 1, color);
-      display.drawPixel(x_pos + 2, y_pos - 1, color);
-      display.drawPixel(x_pos + 2, y_pos, color);
-    }
-  }
-
-  // I-Shape
-  if (blocktype == 3)
-  {
-    if (num_rot == 0 || num_rot == 2)
-    { // Horizontal
-      display.drawPixel(x_pos, y_pos, color);
-      display.drawPixel(x_pos + 1, y_pos, color);
-      display.drawPixel(x_pos + 2, y_pos, color);
-      display.drawPixel(x_pos + 3, y_pos, color);
-    }
-    if (num_rot == 1 || num_rot == 3)
-    { // Vertical
-      display.drawPixel(x_pos, y_pos, color);
-      display.drawPixel(x_pos, y_pos - 1, color);
-      display.drawPixel(x_pos, y_pos - 2, color);
-      display.drawPixel(x_pos, y_pos - 3, color);
-    }
-  }
-
-  // S-Shape
-  if (blocktype == 4)
-  {
-    if (num_rot == 0 || num_rot == 2)
-    {
-      display.drawPixel(x_pos + 1, y_pos, color);
-      display.drawPixel(x_pos, y_pos - 1, color);
-      display.drawPixel(x_pos + 1, y_pos - 1, color);
-      display.drawPixel(x_pos, y_pos - 2, color);
-    }
-    if (num_rot == 1 || num_rot == 3)
-    {
-      display.drawPixel(x_pos, y_pos, color);
-      display.drawPixel(x_pos + 1, y_pos, color);
-      display.drawPixel(x_pos + 1, y_pos - 1, color);
-      display.drawPixel(x_pos + 2, y_pos - 1, color);
-    }
-  }
-
-  // S-Shape (reversed)
-  if (blocktype == 5)
-  {
-    if (num_rot == 0 || num_rot == 2)
-    {
-      display.drawPixel(x_pos, y_pos, color);
-      display.drawPixel(x_pos, y_pos - 1, color);
-      display.drawPixel(x_pos + 1, y_pos - 1, color);
-      display.drawPixel(x_pos + 1, y_pos - 2, color);
-    }
-    if (num_rot == 1 || num_rot == 3)
-    {
-      display.drawPixel(x_pos + 1, y_pos, color);
-      display.drawPixel(x_pos + 2, y_pos, color);
-      display.drawPixel(x_pos, y_pos - 1, color);
-      display.drawPixel(x_pos + 1, y_pos - 1, color);
-    }
-  }
-
-  // Half cross
-  if (blocktype == 6)
-  {
-    if (num_rot == 0)
-    {
-      display.drawPixel(x_pos, y_pos, color);
-      display.drawPixel(x_pos + 1, y_pos, color);
-      display.drawPixel(x_pos + 2, y_pos, color);
-      display.drawPixel(x_pos + 1, y_pos - 1, color);
-    }
-    if (num_rot == 1)
-    {
-      display.drawPixel(x_pos, y_pos, color);
-      display.drawPixel(x_pos, y_pos - 1, color);
-      display.drawPixel(x_pos, y_pos - 2, color);
-      display.drawPixel(x_pos + 1, y_pos - 1, color);
-    }
-    if (num_rot == 2)
-    {
-      display.drawPixel(x_pos + 1, y_pos, color);
-      display.drawPixel(x_pos, y_pos - 1, color);
-      display.drawPixel(x_pos + 1, y_pos - 1, color);
-      display.drawPixel(x_pos + 2, y_pos - 1, color);
-    }
-    if (num_rot == 3)
-    {
-      display.drawPixel(x_pos + 1, y_pos, color);
-      display.drawPixel(x_pos, y_pos - 1, color);
-      display.drawPixel(x_pos + 1, y_pos - 1, color);
-      display.drawPixel(x_pos + 1, y_pos - 2, color);
-    }
-  }
+  const int rot = (blocktype == 0) ? 0 : num_rot;
+  const int8_t (*pts)[2] = shape_offsets[blocktype][rot];
+  display.drawPixel(x_pos + pts[0][0], y_pos + pts[0][1], color);
+  display.drawPixel(x_pos + pts[1][0], y_pos + pts[1][1], color);
+  display.drawPixel(x_pos + pts[2][0], y_pos + pts[2][1], color);
+  display.drawPixel(x_pos + pts[3][0], y_pos + pts[3][1], color);
 }
 
 // *********************************************************************
-// Helper function that that return the falling instruction for a given number
+// Helper function that returns the falling instruction for a given number
 // *********************************************************************
 fall_instr getFallinstrByNum(int num, int blockindex)
 {
-  if (num == 0)
+  if ((unsigned int)num < 10u)
   {
-    return num_0[blockindex];
+    return num_tables[num][blockindex];
   }
-  if (num == 1)
-  {
-    return num_1[blockindex];
-  }
-  if (num == 2)
-  {
-    return num_2[blockindex];
-  }
-  if (num == 3)
-  {
-    return num_3[blockindex];
-  }
-  if (num == 4)
-  {
-    return num_4[blockindex];
-  }
-  if (num == 5)
-  {
-    return num_5[blockindex];
-  }
-  if (num == 6)
-  {
-    return num_6[blockindex];
-  }
-  if (num == 7)
-  {
-    return num_7[blockindex];
-  }
-  if (num == 8)
-  {
-    return num_8[blockindex];
-  }
-  if (num == 9)
-  {
-    return num_9[blockindex];
-  }
+  return num_0[0];
 }
 
 // *********************************************************************
-// Helper function that return the number of bricks for a given number
+// Helper function that returns the number of bricks for a given number
 // *********************************************************************
 int getBocksizeByNum(int num)
 {
-  if (num == 0)
+  if ((unsigned int)num < 10u)
   {
-    return SIZE_NUM_0;
+    return num_sizes[num];
   }
-  if (num == 1)
-  {
-    return SIZE_NUM_1;
-  }
-  if (num == 2)
-  {
-    return SIZE_NUM_2;
-  }
-  if (num == 3)
-  {
-    return SIZE_NUM_3;
-  }
-  if (num == 4)
-  {
-    return SIZE_NUM_4;
-  }
-  if (num == 5)
-  {
-    return SIZE_NUM_5;
-  }
-  if (num == 6)
-  {
-    return SIZE_NUM_6;
-  }
-  if (num == 7)
-  {
-    return SIZE_NUM_7;
-  }
-  if (num == 8)
-  {
-    return SIZE_NUM_8;
-  }
-  if (num == 9)
-  {
-    return SIZE_NUM_9;
-  }
+  return 0;
 }
 
 // *********************************************************************
@@ -304,11 +133,15 @@ void drawNumbers()
   // For each number position
   for (int numpos = 0; numpos < SIZE_NUM_STATES; numpos++)
   {
+    const int num = numstates[numpos].num_to_draw;
+    const int x_shift = numstates[numpos].x_shift;
+    const int num_size = getBocksizeByNum(num);
+    const fall_instr *const instrs = ((unsigned int)num < 10u) ? num_tables[num] : num_0;
 
     // Draw falling shape
-    if (numstates[numpos].blockindex < getBocksizeByNum(numstates[numpos].num_to_draw))
+    if (numstates[numpos].blockindex < num_size)
     {
-      fall_instr current_fall = getFallinstrByNum(numstates[numpos].num_to_draw, numstates[numpos].blockindex);
+      fall_instr current_fall = instrs[numstates[numpos].blockindex];
 
       // Handle variations of rotations
       uint8_t rotations = current_fall.num_rot;
@@ -319,7 +152,7 @@ void drawNumbers()
           rotations = 0;
         }
       }
-      if (rotations == 2)
+      else if (rotations == 2)
       {
         if (numstates[numpos].fallindex < (int)(current_fall.y_stop / 3))
         {
@@ -330,7 +163,7 @@ void drawNumbers()
           rotations = 1;
         }
       }
-      if (rotations == 3)
+      else if (rotations == 3)
       {
         if (numstates[numpos].fallindex < (int)(current_fall.y_stop / 4))
         {
@@ -346,7 +179,7 @@ void drawNumbers()
         }
       }
 
-      drawShape(current_fall.blocktype, current_fall.color, current_fall.x_pos + numstates[numpos].x_shift, numstates[numpos].fallindex - 1, rotations);
+      drawShape(current_fall.blocktype, current_fall.color, current_fall.x_pos + x_shift, numstates[numpos].fallindex - 1, rotations);
       numstates[numpos].fallindex++;
 
       if (numstates[numpos].fallindex > current_fall.y_stop)
@@ -361,8 +194,8 @@ void drawNumbers()
     {
       for (int i = 0; i < numstates[numpos].blockindex; i++)
       {
-        fall_instr fallen_block = getFallinstrByNum(numstates[numpos].num_to_draw, i);
-        drawShape(fallen_block.blocktype, fallen_block.color, fallen_block.x_pos + numstates[numpos].x_shift, fallen_block.y_stop - 1, fallen_block.num_rot);
+        fall_instr fallen_block = instrs[i];
+        drawShape(fallen_block.blocktype, fallen_block.color, fallen_block.x_pos + x_shift, fallen_block.y_stop - 1, fallen_block.num_rot);
       }
     }
   }
